@@ -1,0 +1,6 @@
+ The content includes:
+   - General career management tips and advice.
+   - Integration of "live app demos" for your "Career Stack" app.
+   - Tailored content for various audiences (return moms, new grads, career switchers, upskillers, job seekers).
+   - Utilizes the post format from post_plan.json.
+   - Significantly reduced reliance on AI themes, focusing on practical career management.
