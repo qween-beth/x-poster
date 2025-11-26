@@ -1,0 +1,4 @@
+  File "C:\Users\USER\Documents\GitHub\x-poster\app.py", line 493, in index
+    day_posts_raw = load_content_plan().get(day, [])
+                                            ^^^
+NameError: name 'day' is not defined

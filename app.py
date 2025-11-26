@@ -60,7 +60,8 @@ def load_json(file, default):
         with open(file, 'r', encoding='utf-8') as f:
             content = re.sub(r',\s*([\]}])', r'\1', f.read())
             return json.loads(content)
-    except:
+    except Exception as e: # Catch specific exception
+        print(f"DEBUG: Error loading {file}: {e}. Returning default content.") # Added debug print
         save_json(file, default)
         return default
 
@@ -70,7 +71,7 @@ def save_json(file, data):
 
 def load_content_plan(): return load_json(CONTENT_PLAN_FILE, {"1": ["Your first post"]})
 def save_content_plan(d): save_json(CONTENT_PLAN_FILE, d)
-def load_schedule_times(): return load_json(SCHEDULE_FILE, ["08:00", "12:00", "15:00", "18:00", "21:00"])
+def load_schedule_times(): return load_json(SCHEDULE_FILE, ["08:30", "10:00", "12:00", "15:00", "17:00", "19:00", "21:00"])
 def save_schedule_times(t): save_json(SCHEDULE_FILE, t)
 def load_campaign_settings(): return load_json(START_DATE_FILE, {})
 def save_campaign_settings(start_date=None, num_runs=None):
@@ -337,26 +338,26 @@ HTML_TEMPLATE = '''
             </div>
         </div>
         <div class="card">
-            <h2> Today's Schedule Preview (Day {{ current_day }}/{{ num_runs or 14 }})</h2>
-            <div class="preview-box">
-                {% if day_posts %}
-                    {% for i in range(min(schedule_times|length, day_posts|length)) %}
-                    <div class="preview-post">
-                        <div class="time"> {{ schedule_times[i] }} WAT - Slot #{{ i + 1 }}</div>
-                        <div class="content">{{ day_posts[i] }}</div>
-                    </div>
-                    {% endfor %}
-                    {% if day_posts|length < schedule_times|length %}
-                    <div class="alert warning">
-                        <span style="font-size: 20px;"></span>
-                        <span>{{ schedule_times|length }} time slots but only {{ day_posts|length }} posts available</span>
-                    </div>
-                    {% endif %}
-                {% else %}
-                <p style="color: #657786; text-align: center; padding: 20px;">No posts scheduled for this day.</p>
-                {% endif %}
+    <h2> Today's Schedule Preview (Day {{ current_day }}/{{ num_runs or 14 }})</h2>
+    <div class="preview-box">
+        {% if day_posts_for_template %}
+            {% for i in range(min_preview_count) %}
+            <div class="preview-post">
+                <div class="time"> {{ schedule_times[i] }} WAT - Slot #{{ i + 1 }}</div>
+                <div class="content">{{ day_posts_for_template[i][:150] }}{% if day_posts_for_template[i]|length > 150 %}...{% endif %}</div>
             </div>
-        </div>
+            {% endfor %}
+            {% if day_posts_for_template|length < schedule_times|length %}
+            <div class="alert warning">
+                <span style="font-size: 20px;"></span>
+                <span>⚠️ {{ schedule_times|length }} time slots but only {{ day_posts_for_template|length }} posts available for Day {{ current_day }}</span>
+            </div>
+            {% endif %}
+        {% else %}
+        <p style="color: #657786; text-align: center; padding: 20px;">No posts scheduled for this day.</p>
+        {% endif %}
+    </div>
+</div>
         <div class="card">
             <h2> Scheduler Controls</h2>
             <div class="flex-buttons">
@@ -491,19 +492,34 @@ HTML_TEMPLATE = '''
 def index():
     settings = load_campaign_settings()
     day = get_current_day_key()
+    
+    # Load the raw posts for this day
+    day_posts_raw = load_content_plan().get(day, [])
+    
+    # Extract just the post text for display in the preview
+    # Handle both string posts and list posts (with metadata)
+    day_posts_for_template = [p[0] if isinstance(p, list) else p for p in day_posts_raw]
+    
+    schedule_times_list = load_schedule_times()
+    
+    # Calculate how many preview slots to show (min of schedule slots and available posts)
+    min_preview_count = min(len(schedule_times_list), len(day_posts_for_template))
+
     return render_template_string(HTML_TEMPLATE, **{
         "auth_success": auth_status["success"],
         "auth_message": auth_status["message"],
         "running": scheduler_running,
         "current_day": day,
         "num_runs": settings.get("num_runs", 14),
-        "day_posts": load_content_plan().get(day, []),
-        "schedule_times": load_schedule_times(),
+        "day_posts": day_posts_for_template,
+        "schedule_times": schedule_times_list,
         "post_log": post_log[-20:][::-1],
         "log_count": len(post_log),
         "content_plan": json.dumps(load_content_plan(), indent=2),
         "start_date": settings.get("start_date", ""),
-        "days_remaining": get_days_remaining()
+        "days_remaining": get_days_remaining(),
+        "min_preview_count": min_preview_count,
+        "day_posts_for_template": day_posts_for_template  # Add this explicitly
     })
 
 @app.route('/post', methods=['POST'])
