@@ -20,7 +20,7 @@ ACCESS_TOKEN = os.getenv('ACCESS_TOKEN')
 ACCESS_TOKEN_SECRET = os.getenv('ACCESS_TOKEN_SECRET')
 BEARER_TOKEN = os.getenv('BEARER_TOKEN', '')
 
-CONTENT_PLAN_FILE = 'my_posts.json'
+CONTENT_PLAN_FILE = 'career_posts_28_days_new.json'
 SCHEDULE_FILE = 'schedule_times.json'
 START_DATE_FILE = 'start_date.json'
 
@@ -575,4 +575,4 @@ if __name__ == "__main__":
     print(auth_status["message"])
     if not auth_status["success"]:
         print("\nRun: python generate_tokens.py first!")
-    app.run(host='0.0.0.0', port=5000, debug=False, use_reloader=False)
+    app.run(host='0.0.0.0', port=5006, debug=False, use_reloader=False)
